@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>북극항로 vs 남방항로 경제성 시뮬레이터</title>
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="기후변화 시대의 새로운 해상 무역로인 북극항로와 기존 남방항로의 경제성 및 친환경성을 비교 분석하는 전문 해운 물류 시뮬레이터입니다.">
+  <meta name="keywords" content="북극항로, 남방항로, 수에즈운하, 대권항로, 해운경제성, 탄소배출량, 하버스 공식, 해운시뮬레이터">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""/>
+  
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="styles.css?v=1.4">
+  
+  <!-- Lucide Icons (CDN) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <!-- Background Decorative Ocean Wave / Grid -->
+  <div class="ocean-background-overlay"></div>
+  <div class="cyber-grid"></div>
+
+  <div class="app-container">
+    
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="brand-logo">
+          <i data-lucide="compass" class="logo-icon"></i>
+          <span class="brand-badge">RESEARCH PLATFORM</span>
+        </div>
+        <h1 class="main-title">북극항로 vs 남방항로 경제성 시뮬레이터</h1>
+        <p class="subtitle">기후변화 시대, 새로운 해상 무역로의 경제성과 친환경성을 분석하다</p>
+      </div>
+      <div class="header-right">
+        <div class="system-status">
+          <span class="status-dot pulsing"></span>
+          <span class="status-text">ANALYTICS SYSTEM ACTIVE</span>
+        </div>
+        <div class="date-badge" id="current-time">UTC+09:00</div>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Layout Grid -->
+    <div class="dashboard-grid">
+      
+      <!-- Left Column: Parameters Panel -->
+      <aside class="sidebar-panel">
+        <div class="panel-header">
+          <i data-lucide="sliders-horizontal" class="panel-icon"></i>
+          <h2>항해 파라미터 설정</h2>
+        </div>
+        
+        <form id="simulator-form" class="param-form" onsubmit="return false;">
+          
+          <!-- Port Selection Group -->
+          <div class="form-section">
+            <h3 class="section-title"><i data-lucide="anchor"></i> 항만 정보 (Route Info)</h3>
+            
+            <div class="input-group">
+              <label for="departure-port">출발항 (Departure)</label>
+              <div class="select-wrapper">
+                <select id="departure-port" class="styled-select">
+                  <option value="busan" data-lat="35.10" data-lon="129.04" selected>부산항 (Busan, KR)</option>
+                  <option value="shanghai" data-lat="31.23" data-lon="121.47">상하이항 (Shanghai, CN)</option>
+                  <option value="tokyo" data-lat="35.68" data-lon="139.76">도쿄항 (Tokyo, JP)</option>
+                </select>
+                <i data-lucide="chevron-down" class="select-arrow"></i>
+              </div>
+            </div>
+            
+            <div class="input-group">
+              <label for="arrival-port">도착항 (Arrival)</label>
+              <div class="select-wrapper">
+                <select id="arrival-port" class="styled-select">
+                  <option value="rotterdam" data-lat="51.92" data-lon="4.48" selected>로테르담항 (Rotterdam, NL)</option>
+                  <option value="london" data-lat="51.50" data-lon="-0.12">런던항 (London, UK)</option>
+                  <option value="hamburg" data-lat="53.55" data-lon="9.99">함부르크항 (Hamburg, DE)</option>
+                </select>
+                <i data-lucide="chevron-down" class="select-arrow"></i>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Vessel Parameters Group -->
+          <div class="form-section">
+            <h3 class="section-title"><i data-lucide="ship"></i> 선박 운항 조건 (Vessel Specs)</h3>
+            
+            <div class="input-group">
+              <div class="label-with-val">
+                <label for="vessel-speed">선박 속도 (Speed)</label>
+                <span class="unit-val" id="speed-val">15.0 kts</span>
+              </div>
+              <input type="range" id="vessel-speed" min="10" max="25" step="0.5" value="15" class="styled-slider">
+              <div class="slider-labels">
+                <span>10 kts</span>
+                <span>25 kts</span>
+              </div>
+            </div>
+            
+            <div class="input-group">
+              <div class="label-with-val">
+                <label for="fuel-consumption">하루 연료 소모량 (Fuel/Day)</label>
+                <span class="unit-val" id="fuel-consumption-val">35.0 톤</span>
+              </div>
+              <input type="range" id="fuel-consumption" min="10" max="100" step="1" value="35" class="styled-slider">
+              <div class="slider-labels">
+                <span>10 톤</span>
+                <span>100 톤</span>
+              </div>
+            </div>
+            
+            <div class="input-group">
+              <div class="label-with-val">
+                <label for="fuel-price">연료 가격 (Fuel Price)</label>
+                <span class="unit-val" id="fuel-price-val">$650/톤</span>
+              </div>
+              <input type="range" id="fuel-price" min="300" max="1200" step="10" value="650" class="styled-slider">
+              <div class="slider-labels">
+                <span>$300</span>
+                <span>$1200</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Arctic Environment Slider (Advanced Feature) -->
+          <div class="form-section highlight-section">
+            <h3 class="section-title"><i data-lucide="snowflake" class="snow-color"></i> 북극 기후 인자 (Climate Factor)</h3>
+            
+            <div class="input-group">
+              <div class="label-with-val">
+                <label for="ice-melting">북극 해빙 정도 (Ice Melting)</label>
+                <span class="unit-val highlight-val" id="ice-melting-val">50%</span>
+              </div>
+              <input type="range" id="ice-melting" min="0" max="100" step="5" value="50" class="styled-slider climate-slider">
+              <div class="slider-labels">
+                <span>0% (완전 결빙)</span>
+                <span>100% (완전 해빙)</span>
+              </div>
+            </div>
+            
+            <div class="feasibility-gauge">
+              <div class="gauge-label">
+                <span>북극항로 운항 가능성 지수</span>
+                <span id="feasibility-index">50%</span>
+              </div>
+              <div class="gauge-bar-bg">
+                <div class="gauge-bar-fill" id="feasibility-fill" style="width: 50%;"></div>
+              </div>
+            </div>
+          </div>
+          
+          <button id="btn-calculate" class="btn-primary">
+            <i data-lucide="trending-up"></i> 시뮬레이션 분석 실행
+          </button>
+          
+        </form>
+      </aside>
+
+      <!-- Right Column: Visualization & Analytics Dash -->
+      <main class="main-content">
+        
+        <!-- Top Row: Interactive Leaflet Map -->
+        <section class="dashboard-card map-card">
+          <div class="card-header">
+            <div class="card-title">
+              <i data-lucide="map" class="card-icon blue-text"></i>
+              <h2>글로벌 해상 무역로 및 거점 모니터링</h2>
+            </div>
+            <div class="map-legend">
+              <span class="legend-item"><span class="legend-line arctic"></span> 북극항로 (NSR)</span>
+              <span class="legend-item"><span class="legend-line southern"></span> 남방항로 (Suez)</span>
+            </div>
+          </div>
+          <div class="map-container-wrapper">
+            <div id="map"></div>
+          </div>
+        </section>
+
+        <!-- Middle Row: Metrics Cards (4 Metrics Grid) -->
+        <section class="metrics-grid">
+          
+          <!-- Distance Card -->
+          <div class="metric-card">
+            <div class="metric-icon-wrap bg-blue-dim">
+              <i data-lucide="milestone" class="metric-icon text-cyan"></i>
+            </div>
+            <div class="metric-info">
+              <span class="metric-label">항해 거리 (Distance)</span>
+              <div class="metric-comparison">
+                <div class="comparison-row">
+                  <span class="route-name text-cyan">북극:</span>
+                  <span class="route-value" id="dist-arctic">- km</span>
+                </div>
+                <div class="comparison-row">
+                  <span class="route-name text-red">남방:</span>
+                  <span class="route-value" id="dist-southern">22,000 km</span>
+                </div>
+              </div>
+              <div class="metric-saving text-cyan" id="saving-dist-wrap">
+                <i data-lucide="arrow-down-right"></i>
+                <span id="saving-dist">- km 단축</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Duration Card -->
+          <div class="metric-card">
+            <div class="metric-icon-wrap bg-green-dim">
+              <i data-lucide="clock" class="metric-icon text-green"></i>
+            </div>
+            <div class="metric-info">
+              <span class="metric-label">운항 시간 (Duration)</span>
+              <div class="metric-comparison">
+                <div class="comparison-row">
+                  <span class="route-name text-cyan">북극:</span>
+                  <span class="route-value" id="time-arctic">- 일</span>
+                </div>
+                <div class="comparison-row">
+                  <span class="route-name text-red">남방:</span>
+                  <span class="route-value" id="time-southern">- 일</span>
+                </div>
+              </div>
+              <div class="metric-saving text-green" id="saving-time-wrap">
+                <i data-lucide="arrow-down-right"></i>
+                <span id="saving-time">- 일 감소</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Fuel Cost Card -->
+          <div class="metric-card">
+            <div class="metric-icon-wrap bg-yellow-dim">
+              <i data-lucide="dollar-sign" class="metric-icon text-yellow"></i>
+            </div>
+            <div class="metric-info">
+              <span class="metric-label">예상 연료비 (Fuel Cost)</span>
+              <div class="metric-comparison">
+                <div class="comparison-row">
+                  <span class="route-name text-cyan">북극:</span>
+                  <span class="route-value" id="cost-arctic">- $</span>
+                </div>
+                <div class="comparison-row">
+                  <span class="route-name text-red">남방:</span>
+                  <span class="route-value" id="cost-southern">- $</span>
+                </div>
+              </div>
+              <div class="metric-saving text-yellow" id="saving-cost-wrap">
+                <i data-lucide="arrow-down-right"></i>
+                <span id="saving-cost">- $ 절감</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Carbon Card -->
+          <div class="metric-card">
+            <div class="metric-icon-wrap bg-purple-dim">
+              <i data-lucide="leaf" class="metric-icon text-purple"></i>
+            </div>
+            <div class="metric-info">
+              <span class="metric-label">탄소 배출량 (CO₂ Emissions)</span>
+              <div class="metric-comparison">
+                <div class="comparison-row">
+                  <span class="route-name text-cyan">북극:</span>
+                  <span class="route-value" id="co2-arctic">- 톤</span>
+                </div>
+                <div class="comparison-row">
+                  <span class="route-name text-red">남방:</span>
+                  <span class="route-value" id="co2-southern">- 톤</span>
+                </div>
+              </div>
+              <div class="metric-saving text-purple" id="saving-co2-wrap">
+                <i data-lucide="arrow-down-right"></i>
+                <span id="saving-co2">- 톤 감소</span>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- Bottom Row: Dynamic Visual Charts & AI Report -->
+        <div class="analytics-row">
+          
+          <!-- Left side of bottom row: Visual Charts -->
+          <section class="dashboard-card charts-card">
+            <div class="card-header flex-header">
+              <div class="card-title">
+                <i data-lucide="bar-chart-3" class="card-icon text-cyan"></i>
+                <h2>시뮬레이션 데이터 차트 비교</h2>
+              </div>
+              <div class="chart-tab-controls">
+                <button class="tab-btn active" data-chart-idx="0">종합 경제성</button>
+              </div>
+            </div>
+            <div class="charts-container-grid">
+              <div class="chart-wrapper">
+                <canvas id="chart-distance"></canvas>
+              </div>
+              <div class="chart-wrapper">
+                <canvas id="chart-time"></canvas>
+              </div>
+              <div class="chart-wrapper">
+                <canvas id="chart-cost"></canvas>
+              </div>
+              <div class="chart-wrapper">
+                <canvas id="chart-co2"></canvas>
+              </div>
+            </div>
+          </section>
+          
+          <!-- Right side of bottom row: AI Dynamic Report -->
+          <section class="dashboard-card ai-report-card">
+            <div class="card-header">
+              <div class="card-title">
+                <i data-lucide="brain-circuit" class="card-icon text-pink"></i>
+                <h2>AI 시뮬레이션 종합 분석 리포트</h2>
+              </div>
+            </div>
+            <div class="report-content-wrapper">
+              <div class="report-header">
+                <div class="report-meta">
+                  <span class="meta-item"><i data-lucide="calendar"></i> 분석일시: <span id="report-date">-</span></span>
+                  <span class="meta-item"><i data-lucide="ship-wheel"></i> 최적경로: <span id="optimal-route-badge" class="badge bg-blue">-</span></span>
+                </div>
+              </div>
+              <div class="report-body" id="ai-report-text">
+                데이터 입력 후 시뮬레이션 분석 실행 버튼을 누르시면, 하버스 공식 및 기후 인자를 결합한 해학적 AI 종합 해설 리포트가 생성됩니다.
+              </div>
+              <div class="report-footer">
+                <div class="disclaimer">
+                  <i data-lucide="alert-circle"></i>
+                  <span>본 리포트는 지구 반지름(6371km) 및 하버스 대권거리 기반의 시뮬레이션 계산 결과이며, 실제 해역의 기상 및 통제 상황에 따라 차이가 있을 수 있습니다.</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+      </main>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="app-footer-bar">
+      <p>&copy; 2026 해운·항해학 탐구 프로젝트 - 북극항로 vs 남방항로 경제성 시뮬레이터. All Rights Reserved.</p>
+      <div class="footer-links">
+        <span>기술 스택: Leaflet, Chart.js, Vanilla CSS & JS</span>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Leaflet Map JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""></script>
+  
+  <!-- Chart.js JS -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Custom Application Script -->
+  <script src="app.js?v=1.4"></script>
+
+  <!-- On-Screen Debugging Console (Shows errors on screen if any) -->
+  <div id="debug-overlay" style="display:none; position:fixed; bottom:20px; right:20px; max-width:400px; background:rgba(255, 0, 80, 0.95); color:white; padding:15px; border-radius:8px; z-index:99999; font-family:monospace; font-size:12px; box-shadow:0 10px 30px rgba(0,0,0,0.5); border:1px solid #ff0050;">
+    <h4 style="margin:0 0 8px 0; font-weight:bold; display:flex; justify-content:space-between; align-items:center;">
+      <span>⚠️ 스크립트 실행 오류 감지</span>
+      <button onclick="document.getElementById('debug-overlay').style.display='none'" style="background:transparent; border:none; color:white; cursor:pointer; font-weight:bold; font-size:14px;">×</button>
+    </h4>
+    <div id="debug-err-msg" style="word-break:break-all; white-space:pre-wrap;"></div>
+  </div>
+  <script>
+    window.onerror = function(message, source, lineno, colno, error) {
+      const overlay = document.getElementById('debug-overlay');
+      const errMsg = document.getElementById('debug-err-msg');
+      if (overlay && errMsg) {
+        overlay.style.display = 'block';
+        errMsg.textContent = `에러: ${message}\n파일: ${source ? source.split('/').pop() : 'unknown'}\n라인: ${lineno}:${colno}`;
+      }
+      return false; // Let the browser console also log it
+    };
+  </script>
+</body>
+</html>
